@@ -4,7 +4,7 @@ An interactive dashboard tracking AI model usage patterns on OpenRouter, providi
 
 ## 🚀 Live Demo
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://your-app-name.streamlit.app)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](http://34.56.150.249:8501/)
 
 ## 📊 Features
 
