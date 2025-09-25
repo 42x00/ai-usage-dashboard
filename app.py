@@ -11,8 +11,8 @@ from pathlib import Path
 
 # Configure page
 st.set_page_config(
-    page_title="AI Model Usage Dashboard",
-    page_icon="🏆",
+    page_title="AI Usage - Model Analytics",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -35,12 +35,39 @@ def load_openrouter_data():
         st.error(f"❌ Error loading OpenRouter data: {e}")
         return None
 
-# Load HuggingFace data (disabled for cloud deployment)
+# Load HuggingFace data
 @st.cache_resource
 def load_huggingface_data():
-    """Load preprocessed HuggingFace data - disabled for cloud deployment"""
-    # HuggingFace data not included in cloud deployment
-    return None, None, None
+    """Load preprocessed HuggingFace data"""
+    hf_data_dir = Path("hf_data")  # Use relative path for cloud deployment
+    
+    # Check if HuggingFace data exists
+    time_series_file = hf_data_dir / 'time_series_top100.parquet'
+    stats_file = hf_data_dir / 'snapshot_stats.pickle'
+    
+    if not time_series_file.exists() or not stats_file.exists():
+        return None, None, None
+    
+    try:
+        # Load time series data
+        time_series = pd.read_parquet(time_series_file)
+        
+        # Load statistics
+        with open(stats_file, 'rb') as f:
+            snapshot_stats = pickle.load(f)
+        
+        # Load daily totals if available
+        daily_totals_file = hf_data_dir / 'daily_totals.csv'
+        if daily_totals_file.exists():
+            daily_totals = pd.read_csv(daily_totals_file)
+            daily_totals['date'] = pd.to_datetime(daily_totals['date'])
+        else:
+            daily_totals = None
+        
+        return time_series, snapshot_stats, daily_totals
+    except Exception as e:
+        st.warning(f"Could not load HuggingFace data: {e}")
+        return None, None, None
 
 # Helper functions for OpenRouter plots
 def create_openrouter_time_series(df, x_col, y_col, color_col, title, log_y=False, top_n=None, days_back=None):
@@ -300,8 +327,8 @@ or_data = load_openrouter_data()
 hf_time_series, hf_snapshot_stats, hf_daily_totals = load_huggingface_data()
 
 # Main Title
-st.title("📊 AI Model Usage Dashboard")
-st.markdown("*Tracking AI model usage patterns on OpenRouter and HuggingFace*")
+st.title("📊 AI Usage")
+st.markdown("*Real-time analytics for AI model usage patterns on OpenRouter and HuggingFace*")
 
 # Sidebar Controls
 st.sidebar.title("📊 Dashboard Controls")
@@ -580,14 +607,10 @@ else:
     st.info("""
     📋 **HuggingFace Data Not Available**
     
-    To enable HuggingFace visualizations:
-    1. Ensure HuggingFace data is available in: `/Users/yikaili/Downloads/p1hf/processed_data/`
-    2. Required files:
-       - `time_series_top100.parquet`
-       - `snapshot_stats.pickle`
-       - `daily_totals.csv` (optional)
-    
-    If you have the raw data, run the preprocessing script from the p1hf directory.
+    The HuggingFace data files could not be loaded. Please check that the following files exist:
+       - `hf_data/time_series_top100.parquet`
+       - `hf_data/snapshot_stats.pickle`
+       - `hf_data/daily_totals.csv` (optional)
     """)
 
 # Footer with summary statistics
@@ -622,8 +645,8 @@ if or_data and 'daily_tokens' in or_data:
 st.markdown(
     """
     <div style='text-align: center; color: gray; font-size: 12px; margin-top: 20px;'>
-    Dashboard tracking AI model usage patterns on OpenRouter and HuggingFace<br>
-    OpenRouter: Real-time API usage data with token counts and revenue calculations<br>
+    AI Usage - Tracking model usage patterns and analytics<br>
+    OpenRouter: API usage data with token counts and revenue calculations<br>
     HuggingFace: Weekly snapshots of model downloads and usage metrics<br>
     Visualization style inspired by <a href="https://andreyfradkin.com/assets/demandforllm.pdf">Andrey's paper</a>
     </div>
